@@ -273,3 +273,7 @@ table.t tbody tr:hover td { background: var(--surface-2); }
   .screen-row .r { text-align: left; }
   .screen-row > span:first-child { font-size: 13px; color: var(--muted); }
 }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; cursor: pointer; font-size: 15px; color: var(--ink-2); }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
+.check small { display: block; color: var(--muted); font-size: 13px; }
+input.code { text-transform: none; letter-spacing: .02em; }

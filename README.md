@@ -65,9 +65,22 @@ tetap bisa dibuka pasien.
 
 1. **PRINT** → pilih **Pasien baru** (isi nama, L/P, usia, centang persetujuan) atau
    **Pasien lama** (cari nama/kode) → pilih durasi → rekam.
-2. Selesai: PDF dibuat, struk dicetak dengan **kode pasien** (`EKG-XXXXXX`), **PIN** (khusus pasien
-   baru), dan QR ke portal. Hasil masuk antrean dan terunggah otomatis.
-3. Pasien scan QR di struk (kode sudah terisi) → ketik PIN → melihat riwayat.
+2. Selesai: PDF dibuat, struk dicetak dengan **kode pasien** (nama depan + nomor, mis. `dimas01`),
+   **PIN** 6 angka acak (khusus pasien baru), dan QR ke portal. Hasil terunggah otomatis.
+3. Pasien scan QR di struk (kode sudah terisi) → ketik PIN → melihat riwayat. Bisa centang
+   "Ingat saya di HP ini" (30 hari).
+
+### Kode pasien & penangkal kode dobel
+- Kode = nama depan (huruf kecil, maks 10 huruf) + nomor urut kosong pertama: `dimas01`, `dimas02`, ...
+  Besar/kecil huruf tidak berpengaruh saat login. Kode lama (`EKG-X9AGKT`) tetap bisa dipakai.
+- Raspi mengambil daftar kode terpakai dari portal (`/api/kode`) tiap 10 menit dan sebelum membuat
+  pasien baru, jadi nomor tidak bentrok walaupun Raspi diinstal ulang.
+- Tiap pasien punya **id internal** dari Raspi. Kalau kode yang dikirim ternyata milik orang lain
+  (mis. Raspi diinstal ulang lalu dipakai offline), portal **menolak** (bukan menggabungkan), Raspi
+  otomatis mengganti kode ke nomor kosong, mengirim ulang, dan menampilkan peringatan merah di MENU
+  untuk cetak ulang struk.
+- Kode bisa ditebak dari nama, jadi keamanan bertumpu pada PIN: 5x salah = akun dikunci 15 menit,
+  dan 20x salah dari satu IP (di akun mana pun) = IP itu diblokir 15 menit.
 4. Lupa PIN / struk hilang: petugas buka /admin → pasien → **Buat PIN baru**.
 
 Tanpa internet di Raspi: hasil tetap tersimpan di antrean (`~/EKG-Rekaman/antrean/`) dan terkirim
@@ -99,6 +112,8 @@ npm run dev                      # http://localhost:3000
 | File | Isi |
 |---|---|
 | `db/schema.sql` | tabel `pasien`, `sesi`, `sesi_pdf`, `alat`, `log_akses` |
+| `db/migrasi-02-kode-nama.sql` | sekali, untuk database yang dibuat sebelum kode `dimas01` |
+| `app/api/kode` | daftar kode terpakai untuk Raspi (kunci alat) |
 | `app/api/upload` | endpoint unggah dari Raspi (kunci alat, idempotent) |
 | `app/api/login`, `app/riwayat`, `app/sesi/[id]`, `app/api/pdf/[id]` | halaman pasien |
 | `app/admin/**`, `app/api/admin/**` | halaman dokter/petugas |

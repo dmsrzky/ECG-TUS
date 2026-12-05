@@ -29,7 +29,7 @@ export default async function Login({ searchParams }) {
               dan laporan PDF yang bisa diunduh lagi.
             </p>
             <ol className="steps">
-              <li><span className="n">1</span><div><b>Siapkan struk pemeriksaan</b><span>Kode pasien dan PIN tercetak di struk pertama Anda.</span></div></li>
+              <li><span className="n">1</span><div><b>Siapkan struk pemeriksaan</b><span>Kode pasien (mis. dimas01) dan PIN tercetak di struk pertama Anda.</span></div></li>
               <li><span className="n">2</span><div><b>Masukkan kode dan PIN</b><span>Kalau Anda scan QR di struk, kode sudah terisi otomatis.</span></div></li>
               <li><span className="n">3</span><div><b>Lihat dan unduh hasil</b><span>Hasil pemeriksaan berikutnya ikut tersimpan di akun yang sama.</span></div></li>
             </ol>
@@ -40,14 +40,18 @@ export default async function Login({ searchParams }) {
             {msg && <div className={`note ${msg[0]}`}>{msg[1]}</div>}
             <div className="field">
               <label htmlFor="kode">Kode pasien</label>
-              <input id="kode" name="kode" className="code" placeholder="EKG-XXXXXX" defaultValue={kode ? `EKG-${kode}` : ""}
-                autoComplete="username" autoCapitalize="characters" required />
+              <input id="kode" name="kode" className="code" placeholder="contoh: dimas01" defaultValue={kode}
+                autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
             </div>
             <div className="field">
               <label htmlFor="pin">PIN</label>
               <input id="pin" name="pin" type="password" className="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
                 placeholder="••••••" autoComplete="current-password" autoFocus={!!kode} required />
             </div>
+            <label className="check">
+              <input type="checkbox" name="ingat" value="1" />
+              <span>Ingat saya di HP ini <small>(tidak perlu login lagi selama 30 hari)</small></span>
+            </label>
             <button className="btn block" type="submit">Lihat hasil saya</button>
             <p className="help">Lupa PIN atau struk hilang? Minta petugas pemeriksaan membuatkan PIN baru.</p>
           </form>

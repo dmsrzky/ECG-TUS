@@ -9,12 +9,13 @@ create extension if not exists pgcrypto;
 -- Pasien. Kode + hash PIN dibuat di Raspi saat pemeriksaan pertama.
 create table if not exists pasien (
   id            uuid primary key default gen_random_uuid(),
-  kode          text not null unique,               -- mis. EKG-7F3K2Q (dicetak di struk)
+  kode          text not null unique,               -- mis. dimas01 (nama depan + nomor, dicetak di struk)
   nama          text not null default '',
   usia          int  check (usia between 0 and 130),
   jenis_kelamin text check (jenis_kelamin in ('L', 'P')),
   pin_hash      text not null,                      -- scrypt, tidak pernah PIN asli
   persetujuan_at timestamptz,                       -- waktu pasien menyetujui penyimpanan data
+  uid_lokal     text,                               -- id internal pasien dari Raspi (penangkal kode dobel)
   gagal_login   int not null default 0,
   kunci_sampai  timestamptz,                        -- dikunci sementara setelah 5x PIN salah
   dibuat_at     timestamptz not null default now()
@@ -72,6 +73,7 @@ create table if not exists log_akses (
   ip        text
 );
 create index if not exists log_akses_waktu on log_akses (waktu desc);
+create index if not exists log_akses_ip on log_akses (ip, waktu desc);
 
 -- Semua akses lewat server portal (kunci service/koneksi database).
 -- RLS dinyalakan TANPA policy: kunci publik (anon) Supabase tidak bisa membaca apa pun.

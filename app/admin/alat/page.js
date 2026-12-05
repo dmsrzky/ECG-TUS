@@ -22,7 +22,7 @@ export default async function Alat() {
       <main className="wrap stack">
         <div>
           <h1>Alat EKG</h1>
-          <p className="lead" style={{ margin: 0 }}>Tiap Raspi memakai kunci sendiri. Kunci hanya bisa mengirim hasil, tidak bisa membaca data pasien.</p>
+          <p className="lead" style={{ margin: 0 }}>Tiap Raspi memakai kunci sendiri. Kunci hanya bisa mengirim hasil dan melihat daftar kode yang terpakai, tidak bisa membaca data pasien.</p>
         </div>
         {baru && (
           <div className="card">

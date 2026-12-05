@@ -4,7 +4,8 @@
 // Idempotent: sesi dengan uid yang sama tidak disimpan dua kali (Raspi boleh mengulang).
 import { NextResponse } from "next/server";
 import { db, logAkses } from "@/lib/db";
-import { clientIp, normKode, sha256 } from "@/lib/auth";
+import { KODE_RE, clientIp, normKode, sha256 } from "@/lib/auth";
+import { alatDariKunci, kodeKosong } from "@/lib/kode";
 
 const MAKS_PDF = 4 * 1024 * 1024;           // batas body Vercel ~4,5 MB
 
@@ -20,12 +21,9 @@ function jsonErr(msg, code = 400) {
 }
 
 export async function POST(req) {
-  const auth = req.headers.get("authorization") || "";
-  const kunci = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!kunci) return jsonErr("kunci alat tidak ada", 401);
+  const alat = await alatDariKunci(req);
+  if (!alat) return jsonErr("kunci alat salah atau dinonaktifkan", 401);
   const sql = db();
-  const [alat] = await sql`select id, nama, aktif from alat where kunci_hash = ${sha256(kunci)}`;
-  if (!alat || !alat.aktif) return jsonErr("kunci alat salah atau dinonaktifkan", 401);
 
   let form, meta;
   try {
@@ -37,9 +35,26 @@ export async function POST(req) {
   const P = meta.pasien || {}, S = meta.sesi || {};
   const kode = normKode(P.kode);
   const uid = str(S.uid, 80);
-  if (!/^[A-Z0-9]{6,12}$/.test(kode)) return jsonErr("kode pasien tidak valid");
+  if (!KODE_RE.test(kode)) return jsonErr("kode pasien tidak valid");
   if (!uid) return jsonErr("uid sesi kosong");
-  if (!/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(P.pin_hash || "")) return jsonErr("pin_hash tidak valid");
+  const pid = /^[0-9a-f-]{36}$/i.test(P.uid || "") ? P.uid.toLowerCase() : null;   // id internal pasien dari Raspi
+  const pinOk = /^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(P.pin_hash || "");
+  const baru = P.baru === true;
+
+  // ---- penangkal kode dobel ----
+  // Kode yang sudah dimiliki ORANG LAIN ditolak, tidak digabung. "Orang lain" = id internal pasien
+  // berbeda (atau, untuk data lama tanpa id: pasien baru dengan PIN berbeda).
+  // Raspi lalu mengganti kodenya ke nomor kosong (kode_saran) dan mengirim ulang.
+  const [ada] = await sql`select id, pin_hash, uid_lokal from pasien where kode = ${kode}`;
+  const orangLain = ada && (
+    (pid && ada.uid_lokal && ada.uid_lokal !== pid) ||
+    (!ada.uid_lokal && baru && ada.pin_hash !== P.pin_hash));
+  if (orangLain) {
+    const saran = await kodeKosong(sql, kode);
+    await logAkses(`alat:${alat.nama}`, "kode_dobel", `${kode} -> saran ${saran}`, await clientIp());
+    return NextResponse.json({ ok: false, error: "kode_dipakai", kode_saran: saran }, { status: 409 });
+  }
+  if (!ada && !pinOk) return jsonErr("pin_hash tidak valid");
   const mulai = new Date(S.mulai_at);
   if (Number.isNaN(mulai.getTime())) return jsonErr("mulai_at tidak valid");
   const mode = Number(S.mode) === 10 ? 10 : 5;
@@ -57,13 +72,14 @@ export async function POST(req) {
   const hasil = await sql.begin(async (tx) => {
     // pasien: dibuat kalau belum ada. PIN hanya dipasang saat dibuat (reset PIN lewat admin tidak tertimpa).
     const [p] = await tx`
-      insert into pasien (kode, nama, usia, jenis_kelamin, pin_hash, persetujuan_at)
-      values (${kode}, ${str(P.nama, 60) || ""}, ${usia}, ${jk}, ${P.pin_hash}, ${P.persetujuan_at ? new Date(P.persetujuan_at) : null})
+      insert into pasien (kode, nama, usia, jenis_kelamin, pin_hash, persetujuan_at, uid_lokal)
+      values (${kode}, ${str(P.nama, 60) || ""}, ${usia}, ${jk}, ${pinOk ? P.pin_hash : "-"}, ${P.persetujuan_at ? new Date(P.persetujuan_at) : null}, ${pid})
       on conflict (kode) do update set
         nama = case when excluded.nama <> '' then excluded.nama else pasien.nama end,
         usia = coalesce(excluded.usia, pasien.usia),
         jenis_kelamin = coalesce(excluded.jenis_kelamin, pasien.jenis_kelamin),
-        persetujuan_at = coalesce(pasien.persetujuan_at, excluded.persetujuan_at)
+        persetujuan_at = coalesce(pasien.persetujuan_at, excluded.persetujuan_at),
+        uid_lokal = coalesce(pasien.uid_lokal, excluded.uid_lokal)
       returning id`;
     const m = S.pengukuran && typeof S.pengukuran === "object" ? S.pengukuran : {};
     const [s] = await tx`

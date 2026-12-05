@@ -48,7 +48,7 @@ export default async function Admin({ searchParams }) {
   if (who?.r !== "admin") return <LoginAdmin e={q?.e} />;
   const sql = db();
   const cari = String(q?.q || "").trim().slice(0, 40);
-  const like = `%${cari.replace(/^EKG-?/i, "")}%`;
+  const like = `%${cari.replace(/^EKG-?/i, "").toLowerCase()}%`;
   const [[k], pasien, log] = await Promise.all([
     sql`select (select count(*) from pasien)::int as pasien, (select count(*) from sesi)::int as sesi,
                (select max(diunggah_at) from sesi) as terakhir`,
