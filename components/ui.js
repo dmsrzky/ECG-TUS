@@ -1,12 +1,27 @@
-import { NAMA, inisial, status } from "@/lib/format";
+import { inisial, status } from "@/lib/format";
 
-export function Logo({ size = 34 }) {
+// Logo ECG TUS: struk berdetak (hasil keluar di struk, lalu tersimpan di portal)
+export function Logo({ size = 44 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
-      <rect width="34" height="34" rx="11" fill="var(--brand)" />
-      <path d="M17 25.5s-8-4.6-8-10.2A4.4 4.4 0 0 1 17 13a4.4 4.4 0 0 1 8 2.3c0 5.6-8 10.2-8 10.2Z" fill="var(--brand-ink)" opacity=".95" />
-      <path d="M10.5 17.6h3.2l1.4-2.6 2 4.8 1.6-3.2h4.8" fill="none" stroke="var(--brand)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="logo-mark">
+      <rect width="48" height="48" rx="13" fill="#157a6e" />
+      <path d="M14 8h20v31l-3.3-2.2-3.4 2.2-3.3-2.2-3.4 2.2-3.3-2.2L14 39V8Z" fill="#fff" />
+      <path d="M15.5 21h4l1.6-3.4 2.2 8 2.4-11 2 6.4h4.8" fill="none" stroke="#e2574c" strokeWidth="2.4"
+        strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M18 30h12" stroke="#cfe6e1" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
+  );
+}
+
+export function Brand({ href = "/" }) {
+  return (
+    <a className="brand" href={href} aria-label="ECG TUS – Portal Riwayat EKG">
+      <Logo />
+      <span className="wordmark">
+        <b>ECG <em>TUS</em></b>
+        <small>Portal Riwayat EKG</small>
+      </span>
+    </a>
   );
 }
 
@@ -36,7 +51,7 @@ export function Header({ children, href = "/" }) {
   return (
     <header className="top">
       <div className="wrap">
-        <a className="brand" href={href}><Logo /><span>{NAMA}</span></a>
+        <Brand href={href} />
         <div className="spacer" />
         {children}
       </div>
