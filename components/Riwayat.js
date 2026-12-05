@@ -1,61 +1,95 @@
 import TrendChart from "./TrendChart";
-import { DxBadge } from "./ui";
-import { angka, durasi, hari, tanggal } from "@/lib/format";
+import { Chip, Icon } from "./ui";
+import { angka, artiBpm, durasi, jam, status, tanggalPanjang, tglKotak } from "@/lib/format";
 
-export default function Riwayat({ sesi, linkBase = "/sesi" }) {
+function Gauge({ hr }) {
+  if (hr == null) return null;
+  const MIN = 40, MAX = 140;
+  const pos = (v) => `${((Math.min(MAX, Math.max(MIN, v)) - MIN) / (MAX - MIN)) * 100}%`;
+  return (
+    <div className="gauge" aria-hidden="true">
+      <div className="bar">
+        <div className="ok" style={{ left: pos(60), width: `calc(${pos(100)} - ${pos(60)})` }} />
+        <div className="dot" style={{ left: pos(hr) }} />
+      </div>
+      <div className="scale"><span>Lambat</span><span>Normal 60–100</span><span>Cepat</span></div>
+    </div>
+  );
+}
+
+export default function Riwayat({ sesi, linkBase = "/sesi", admin = false }) {
   if (!sesi.length) {
     return (
       <div className="card empty">
-        Belum ada hasil pemeriksaan yang tersimpan. Hasil muncul di sini beberapa saat setelah pemeriksaan
-        (alat perlu tersambung ke internet).
+        <div className="ic"><Icon name="receipt" size={26} /></div>
+        <h3>Belum ada hasil pemeriksaan</h3>
+        <p style={{ margin: 0 }}>Hasil akan muncul di sini beberapa saat setelah pemeriksaan selesai.</p>
       </div>
     );
   }
   const [t] = sesi;
-  const naik = [...sesi].reverse().slice(-30);
+  const st = status(t.dx_ringkas);
+  const naik = [...sesi].reverse().slice(-20);
   return (
-    <div className="stack">
-      <section className="card">
-        <div className="label">Pemeriksaan terakhir · {hari(t.mulai_at)}, {tanggal(t.mulai_at)}</div>
-        <div className="latest" style={{ marginTop: 12 }}>
-          <div>
-            <div className="bpm num"><b>{angka(t.hr_mean)}</b><span>bpm</span></div>
-            <div style={{ marginTop: 8 }}><DxBadge text={t.dx_ringkas} /></div>
+    <>
+      <section className="card hero">
+        <div>
+          <div className="when"><Icon name="calendar" size={16} />{admin ? "Pemeriksaan terakhir" : "Pemeriksaan terakhir Anda"} · {tanggalPanjang(t.mulai_at)}, {jam(t.mulai_at)}</div>
+          <div className="bpm">
+            <div className="ic"><Icon name="heart" size={28} /></div>
+            <div>
+              <div className="lbl">Detak jantung rata-rata</div>
+              <b className="num">{angka(t.hr_mean)}</b><small>bpm</small>
+            </div>
           </div>
-          <div className="stats num">
-            <div className="stat"><div className="v">{angka(t.hr_min)}–{angka(t.hr_max)}</div><div className="k">HR min–maks (bpm)</div></div>
-            <div className="stat"><div className="v">{angka(t.rmssd, 0, "ms")}</div><div className="k">HRV (RMSSD)</div></div>
-            <div className="stat"><div className="v">{durasi(t.durasi_s)}</div><div className="k">Durasi rekam</div></div>
-          </div>
+          <Gauge hr={t.hr_mean} />
+          <p className="verdict">{artiBpm(t.hr_mean)}</p>
         </div>
-        <div style={{ marginTop: 16 }}>
-          <a className="btn small" href={`${linkBase}/${t.id}`}>Lihat detail &amp; PDF</a>
+        <div>
+          <div style={{ marginBottom: 12 }}><Chip dx={t.dx_ringkas} /></div>
+          <p style={{ margin: "0 0 16px", color: "var(--ink-2)" }}>{st.text}</p>
+          <div className="tiles num">
+            <div className="tile"><div className="v">{angka(t.hr_min)}–{angka(t.hr_max)}</div><div className="k">Terendah – tertinggi</div></div>
+            <div className="tile"><div className="v">{angka(t.rmssd)} <small>ms</small></div><div className="k">HRV (RMSSD)</div></div>
+          </div>
+          <div className="btns">
+            <a className="btn" href={`${linkBase}/${t.id}`}>Lihat hasil lengkap</a>
+            {t.ada_pdf && <a className="btn soft" href={`/api/pdf/${t.id}`}><Icon name="download" size={18} />PDF</a>}
+          </div>
         </div>
       </section>
 
-      <div className="grid2">
-        <TrendChart title="Detak jantung rata-rata" unit="bpm" band={[60, 100]}
-          points={naik.map((s) => ({ t: s.mulai_at, v: s.hr_mean }))} />
-        <TrendChart title="HRV (RMSSD)" unit="ms"
-          points={naik.map((s) => ({ t: s.mulai_at, v: s.rmssd }))} />
-      </div>
+      <section className="section">
+        <div className="section-head"><h2>Perkembangan</h2></div>
+        <div className="grid2">
+          <TrendChart title="Detak jantung" unit="bpm" band={[60, 100]} color="var(--heart)"
+            points={naik.map((s) => ({ t: s.mulai_at, v: s.hr_mean }))}
+            hint="Area hijau = rentang normal saat istirahat." />
+          <TrendChart title="HRV (RMSSD)" unit="ms" color="var(--brand)"
+            points={naik.map((s) => ({ t: s.mulai_at, v: s.rmssd }))}
+            hint="Variasi jarak antar detak. Bandingkan dengan hasil Anda sebelumnya." />
+        </div>
+      </section>
 
-      <section className="card">
-        <h2>Riwayat pemeriksaan ({sesi.length})</h2>
-        <ul className="list">
-          {sesi.map((s) => (
-            <li key={s.id}>
-              <a className="row" href={`${linkBase}/${s.id}`}>
-                <div className="d"><b>{tanggal(s.mulai_at)}</b><span>{s.mode === 10 ? "12 lead" : "7 lead"} · {durasi(s.durasi_s)} menit</span></div>
-                <div className="m num"><b>{angka(s.hr_mean)}</b><span>bpm</span></div>
-                <div className="m r num"><b>{angka(s.rmssd)}</b><span>RMSSD ms</span></div>
-                <div className="dx"><DxBadge text={s.dx_ringkas} /></div>
-                <div className="chev">›</div>
+      <section className="section">
+        <div className="section-head"><h2>Semua pemeriksaan</h2><span className="muted small">{sesi.length} kali</span></div>
+        <div className="list">
+          {sesi.map((s) => {
+            const d = tglKotak(s.mulai_at);
+            return (
+              <a key={s.id} className="item" href={`${linkBase}/${s.id}`}>
+                <div className="date"><b>{d.hari}</b><span>{d.bulan}</span></div>
+                <div className="main num">
+                  <b>{angka(s.hr_mean)} bpm</b>
+                  <span>{jam(s.mulai_at)} · rekam {durasi(s.durasi_s)} menit</span>
+                </div>
+                <Chip dx={s.dx_ringkas} />
+                <span className="go"><Icon name="chevron" size={18} /></span>
               </a>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       </section>
-    </div>
+    </>
   );
 }

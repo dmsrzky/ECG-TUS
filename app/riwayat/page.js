@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import Riwayat from "@/components/Riwayat";
-import { Footer, LogoutButton, TopBar } from "@/components/ui";
+import { Footer, Header, Me } from "@/components/ui";
 import { clientIp, sesiLogin, tampilKode } from "@/lib/auth";
 import { pasienById, riwayat } from "@/lib/data";
 import { logAkses } from "@/lib/db";
+import { namaDepan, sapaan } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +15,14 @@ export default async function RiwayatPage() {
   if (!p) redirect("/api/logout");
   const sesi = await riwayat(p.id);
   await logAkses(`pasien:${p.kode}`, "lihat_riwayat", null, await clientIp());
+  const nama = namaDepan(p.nama);
   return (
     <>
-      <TopBar href="/riwayat">
-        <div className="who"><b>{p.nama || "Pasien"}</b><span>{tampilKode(p.kode)}</span></div>
-        <LogoutButton />
-      </TopBar>
+      <Header href="/riwayat"><Me nama={p.nama} kode={tampilKode(p.kode)} /></Header>
       <main className="wrap">
-        <h1>Halo, {p.nama ? p.nama.split(" ")[0] : "Pasien"}</h1>
-        <p className="sub">
-          {p.usia != null ? `${p.usia} tahun · ` : ""}{p.jenis_kelamin === "L" ? "Laki-laki · " : p.jenis_kelamin === "P" ? "Perempuan · " : ""}
-          {sesi.length} pemeriksaan tersimpan
+        <h1>{sapaan()}{nama ? `, ${nama}` : ""}</h1>
+        <p className="lead">
+          {sesi.length ? `Berikut hasil pemeriksaan jantung Anda. Sudah ${sesi.length} kali pemeriksaan tersimpan.` : "Selamat datang di riwayat pemeriksaan Anda."}
         </p>
         <Riwayat sesi={sesi} />
       </main>

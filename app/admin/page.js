@@ -1,5 +1,5 @@
 import AdminBar from "@/components/AdminBar";
-import { DxBadge, Footer, Logo, TopBar } from "@/components/ui";
+import { Chip, Footer, Header } from "@/components/ui";
 import { sesiLogin, tampilKode } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tanggal } from "@/lib/format";
@@ -15,18 +15,20 @@ const ERR = {
 function LoginAdmin({ e }) {
   return (
     <>
-      <TopBar />
+      <Header />
       <main className="wrap">
-        <div className="login">
-          <div className="hero"><Logo size={52} /><h1>Halaman dokter / petugas</h1>
-            <p className="sub" style={{ margin: 0 }}>Melihat seluruh pasien, mereset PIN, dan mengelola alat.</p></div>
+        <div style={{ maxWidth: 420, margin: "24px auto 0" }}>
           <form className="card" action="/api/admin/login" method="post">
-            {e && <div className="alert bad">{ERR[e] || "Gagal masuk."}</div>}
-            <label className="f" htmlFor="password">Password</label>
-            <input id="password" name="password" type="password" autoComplete="current-password" autoFocus required />
+            <h2 style={{ marginBottom: 4 }}>Masuk sebagai petugas</h2>
+            <p className="muted small" style={{ margin: "0 0 20px" }}>Untuk dokter dan petugas pemeriksaan: melihat semua pasien, membuat PIN baru, dan mengelola alat.</p>
+            {e && <div className="note bad">{ERR[e] || "Gagal masuk."}</div>}
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <input id="password" name="password" type="password" autoComplete="current-password" autoFocus required />
+            </div>
             <button className="btn block" type="submit">Masuk</button>
+            <p className="help" style={{ textAlign: "center", marginTop: 16 }}><a href="/">Kembali ke halaman pasien</a></p>
           </form>
-          <p className="hint" style={{ textAlign: "center" }}><a href="/">Halaman pasien</a></p>
         </div>
       </main>
       <Footer />
@@ -36,7 +38,7 @@ function LoginAdmin({ e }) {
 
 const AKSI = {
   login: "masuk", login_gagal: "gagal masuk", lihat_riwayat: "melihat riwayat", unduh_pdf: "membuka PDF",
-  unggah: "mengunggah hasil", reset_pin: "mereset PIN", hapus_pasien: "menghapus pasien", buat_alat: "menambah alat",
+  unggah: "mengunggah hasil", reset_pin: "membuat PIN baru", hapus_pasien: "menghapus pasien", buat_alat: "menambah alat",
   alat_aktif: "mengaktifkan alat", alat_nonaktif: "menonaktifkan alat",
 };
 
@@ -62,36 +64,37 @@ export default async function Admin({ searchParams }) {
   return (
     <>
       <AdminBar on="pasien" />
-      <main className="wrap stack">
-        {q?.ok === "hapus" && <div className="alert ok">Data pasien sudah dihapus permanen.</div>}
-        <div className="kpis">
-          <div className="card"><div className="label">Pasien</div><div className="v num">{k.pasien}</div></div>
-          <div className="card"><div className="label">Pemeriksaan</div><div className="v num">{k.sesi}</div></div>
-          <div className="card"><div className="label">Unggahan terakhir</div>
-            <div style={{ fontWeight: 700, marginTop: 8 }}>{k.terakhir ? tanggal(k.terakhir) : "–"}</div></div>
+      <main className="wrap">
+        <h1>Data pasien</h1>
+        <p className="lead">Semua hasil yang dikirim alat EKG.</p>
+        {q?.ok === "hapus" && <div className="note good">Data pasien sudah dihapus permanen.</div>}
+        <div className="stats3">
+          <div className="card"><div className="v num">{k.pasien}</div><div className="k">Pasien</div></div>
+          <div className="card"><div className="v num">{k.sesi}</div><div className="k">Pemeriksaan</div></div>
+          <div className="card"><div className="v" style={{ fontSize: 18, paddingTop: 8 }}>{k.terakhir ? tanggal(k.terakhir) : "–"}</div><div className="k">Unggahan terakhir</div></div>
         </div>
-        <section className="card">
-          <div className="toolbar" style={{ marginBottom: 12 }}>
+        <section className="card section">
+          <div className="toolbar" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>Daftar pasien</h2>
             <form action="/admin" method="get">
               <input type="search" name="q" placeholder="Cari nama atau kode" defaultValue={cari} />
-              <button className="btn small" type="submit">Cari</button>
+              <button className="btn sm" type="submit">Cari</button>
             </form>
           </div>
           {pasien.length === 0 ? <p className="empty">{cari ? "Tidak ada yang cocok." : "Belum ada pasien. Data masuk otomatis dari alat."}</p> : (
             <div className="scroll">
               <table className="t num">
-                <thead><tr><th>Kode</th><th>Nama</th><th>Usia</th><th>Periksa</th><th>Terakhir</th><th>HR</th><th>Diagnosis Information</th></tr></thead>
+                <thead><tr><th>Nama</th><th>Kode</th><th>Usia</th><th>Periksa</th><th>Terakhir</th><th>HR</th><th>Status</th></tr></thead>
                 <tbody>
                   {pasien.map((p) => (
                     <tr key={p.id}>
-                      <td><a href={`/admin/pasien/${p.id}`}><b>{tampilKode(p.kode)}</b></a></td>
-                      <td>{p.nama || "–"}</td>
+                      <td><a href={`/admin/pasien/${p.id}`}><b>{p.nama || "Tanpa nama"}</b></a></td>
+                      <td>{tampilKode(p.kode)}</td>
                       <td>{p.usia ?? "–"}{p.jenis_kelamin ? ` ${p.jenis_kelamin}` : ""}</td>
                       <td>{p.n}×</td>
-                      <td>{p.terakhir ? tanggal(p.terakhir) : "–"}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{p.terakhir ? tanggal(p.terakhir) : "–"}</td>
                       <td>{p.hr != null ? Math.round(p.hr) : "–"}</td>
-                      <td><DxBadge text={p.dx} /></td>
+                      <td><Chip dx={p.dx} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -99,19 +102,15 @@ export default async function Admin({ searchParams }) {
             </div>
           )}
         </section>
-        <section className="card">
-          <h2>Jejak akses terbaru</h2>
-          <p className="sub" style={{ marginTop: -6 }}>Setiap login, pembukaan data, dan unggahan dicatat (perlindungan data pribadi).</p>
-          <div className="scroll">
-            <table className="t">
-              <tbody>
-                {log.map((l, i) => (
-                  <tr key={i}><td style={{ whiteSpace: "nowrap" }}>{tanggal(l.waktu)}</td><td><b>{l.pelaku}</b> {AKSI[l.aksi] || l.aksi}</td>
-                    <td className="note" style={{ marginTop: 0 }}>{l.target || ""}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <section className="card section">
+          <h2 style={{ marginBottom: 4 }}>Jejak akses</h2>
+          <p className="muted small" style={{ margin: "0 0 12px" }}>Setiap login, pembukaan data, dan unggahan dicatat untuk perlindungan data pribadi.</p>
+          <ul className="log">
+            {log.map((l, i) => (
+              <li key={i}><span className="muted">{tanggal(l.waktu)}</span>
+                <span><b>{l.pelaku}</b> {AKSI[l.aksi] || l.aksi}{l.target ? <span className="muted"> · {l.target}</span> : null}</span></li>
+            ))}
+          </ul>
         </section>
       </main>
       <Footer />

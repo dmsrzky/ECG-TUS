@@ -1,15 +1,14 @@
 import { redirect } from "next/navigation";
-import { Footer, Logo, TopBar } from "@/components/ui";
+import { Footer, Header } from "@/components/ui";
 import { normKode, sesiLogin } from "@/lib/auth";
-import { NAMA } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 const PESAN = {
-  isi: "Isi kode pasien dan PIN 6 angka.",
-  salah: "Kode pasien atau PIN salah. Periksa lagi di struk pemeriksaan.",
-  kunci: "Terlalu banyak percobaan salah. Coba lagi 15 menit lagi, atau minta petugas mereset PIN.",
-  keluar: "Anda sudah keluar.",
+  isi: ["bad", "Isi kode pasien dan PIN 6 angka dulu, ya."],
+  salah: ["bad", "Kode pasien atau PIN belum cocok. Coba cek lagi di struk pemeriksaan."],
+  kunci: ["bad", "Terlalu banyak percobaan. Tunggu 15 menit, atau minta petugas membuatkan PIN baru."],
+  keluar: ["good", "Anda sudah keluar. Sampai jumpa!"],
 };
 
 export default async function Login({ searchParams }) {
@@ -17,32 +16,45 @@ export default async function Login({ searchParams }) {
   const who = await sesiLogin();
   if (who?.r === "pasien") redirect("/riwayat");
   const kode = normKode(q?.kode);
+  const msg = PESAN[q?.e];
   return (
     <>
-      <TopBar />
+      <Header />
       <main className="wrap">
         <div className="login">
-          <div className="hero">
-            <Logo size={52} />
-            <h1>{NAMA}</h1>
-            <p className="sub" style={{ margin: 0 }}>Lihat hasil pemeriksaan EKG Anda, kapan saja.</p>
+          <div className="intro">
+            <h1>Lihat hasil EKG Anda, kapan saja.</h1>
+            <p className="lead" style={{ marginBottom: 0 }}>
+              Semua hasil pemeriksaan jantung Anda tersimpan di sini: detak jantung, perkembangannya dari waktu ke waktu,
+              dan laporan PDF yang bisa diunduh lagi.
+            </p>
+            <ol className="steps">
+              <li><span className="n">1</span><div><b>Siapkan struk pemeriksaan</b><span>Kode pasien dan PIN tercetak di struk pertama Anda.</span></div></li>
+              <li><span className="n">2</span><div><b>Masukkan kode dan PIN</b><span>Kalau Anda scan QR di struk, kode sudah terisi otomatis.</span></div></li>
+              <li><span className="n">3</span><div><b>Lihat dan unduh hasil</b><span>Hasil pemeriksaan berikutnya ikut tersimpan di akun yang sama.</span></div></li>
+            </ol>
           </div>
           <form className="card" action="/api/login" method="post">
-            {q?.e && <div className={`alert ${q.e === "keluar" ? "ok" : "bad"}`}>{PESAN[q.e] || "Gagal masuk."}</div>}
-            <label className="f" htmlFor="kode">Kode pasien</label>
-            <input id="kode" name="kode" className="code" placeholder="EKG-XXXXXX" defaultValue={kode ? `EKG-${kode}` : ""}
-              autoComplete="username" autoCapitalize="characters" required />
-            <label className="f" htmlFor="pin">PIN (6 angka)</label>
-            <input id="pin" name="pin" type="password" className="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
-              autoComplete="current-password" autoFocus={!!kode} required />
-            <button className="btn block" type="submit">Masuk</button>
-            <p className="hint">Kode pasien dan PIN tercetak di struk pemeriksaan pertama Anda. Lupa PIN? Minta petugas
-              pemeriksaan untuk meresetnya.</p>
+            <h2 style={{ marginBottom: 4 }}>Masuk</h2>
+            <p className="muted small" style={{ margin: "0 0 20px" }}>Gunakan kode dan PIN dari struk.</p>
+            {msg && <div className={`note ${msg[0]}`}>{msg[1]}</div>}
+            <div className="field">
+              <label htmlFor="kode">Kode pasien</label>
+              <input id="kode" name="kode" className="code" placeholder="EKG-XXXXXX" defaultValue={kode ? `EKG-${kode}` : ""}
+                autoComplete="username" autoCapitalize="characters" required />
+            </div>
+            <div className="field">
+              <label htmlFor="pin">PIN</label>
+              <input id="pin" name="pin" type="password" className="pin" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
+                placeholder="••••••" autoComplete="current-password" autoFocus={!!kode} required />
+            </div>
+            <button className="btn block" type="submit">Lihat hasil saya</button>
+            <p className="help">Lupa PIN atau struk hilang? Minta petugas pemeriksaan membuatkan PIN baru.</p>
           </form>
-          <p className="hint" style={{ textAlign: "center" }}><a href="/admin">Halaman dokter / petugas</a></p>
         </div>
       </main>
       <Footer />
+      <p className="foot" style={{ paddingTop: 0 }}><a href="/admin">Masuk sebagai petugas</a></p>
     </>
   );
 }

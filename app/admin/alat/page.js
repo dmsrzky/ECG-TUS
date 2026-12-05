@@ -21,14 +21,14 @@ export default async function Alat() {
       <AdminBar on="alat" />
       <main className="wrap stack">
         <div>
-          <h1>Alat pengirim data</h1>
-          <p className="sub">Tiap Raspi memakai kunci API sendiri. Kunci hanya bisa mengunggah hasil, tidak bisa membaca data pasien.</p>
+          <h1>Alat EKG</h1>
+          <p className="lead" style={{ margin: 0 }}>Tiap Raspi memakai kunci sendiri. Kunci hanya bisa mengirim hasil, tidak bisa membaca data pasien.</p>
         </div>
         {baru && (
           <div className="card">
-            <div className="alert ok">Alat &quot;{baru.nama}&quot; dibuat. Salin kunci ini sekarang; kunci tidak bisa dilihat lagi.</div>
+            <div className="note good">Alat &quot;{baru.nama}&quot; dibuat. Salin kunci ini sekarang; kunci tidak bisa dilihat lagi.</div>
             <div className="secret">{baru.kunci}</div>
-            <p className="sub" style={{ margin: 0 }}>Tempel ke <code>config.py</code> di Raspi: <code>PORTAL_KEY = &quot;{baru.kunci}&quot;</code></p>
+            <p className="muted small" style={{ margin: 0 }}>Tempel ke <code>config.py</code> di Raspi: <code>PORTAL_KEY = &quot;{baru.kunci}&quot;</code></p>
           </div>
         )}
         <section className="card">
@@ -40,14 +40,14 @@ export default async function Alat() {
                 {alat.map((a) => (
                   <tr key={a.id}>
                     <td><b>{a.nama}</b></td>
-                    <td><span className={`badge ${a.aktif ? "ok" : "muted"}`}>{a.aktif ? "aktif" : "nonaktif"}</span></td>
+                    <td><span className={`chip ${a.aktif ? "good" : "neutral"}`}>{a.aktif ? "aktif" : "nonaktif"}</span></td>
                     <td>{a.n}</td>
                     <td>{a.terakhir_unggah ? tanggal(a.terakhir_unggah) : "–"}</td>
                     <td>
                       <form action="/api/admin/alat" method="post">
                         <input type="hidden" name="id" value={a.id} />
                         <input type="hidden" name="aksi" value={a.aktif ? "nonaktif" : "aktif"} />
-                        <button className="btn ghost small" type="submit">{a.aktif ? "Nonaktifkan" : "Aktifkan"}</button>
+                        <button className="btn ghost sm" type="submit">{a.aktif ? "Nonaktifkan" : "Aktifkan"}</button>
                       </form>
                     </td>
                   </tr>

@@ -1,10 +1,10 @@
-import { Footer, TopBar } from "@/components/ui";
+import { Footer, Header } from "@/components/ui";
 
 export default function NotFound() {
   return (
     <>
-      <TopBar />
-      <main className="wrap"><div className="card empty">Halaman tidak ditemukan. <a href="/">Kembali</a></div></main>
+      <Header />
+      <main className="wrap"><div className="card empty"><h3>Halaman tidak ditemukan</h3><a className="btn" href="/">Kembali ke awal</a></div></main>
       <Footer />
     </>
   );

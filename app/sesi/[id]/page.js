@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import SesiDetail from "@/components/SesiDetail";
-import { Footer, LogoutButton, TopBar } from "@/components/ui";
+import { Footer, Header, Me } from "@/components/ui";
 import { sesiLogin, tampilKode } from "@/lib/auth";
 import { pasienById, sesiById } from "@/lib/data";
 
@@ -16,10 +16,7 @@ export default async function SesiPage({ params }) {
   const p = await pasienById(s.pasien_id);
   return (
     <>
-      <TopBar href={admin ? "/admin" : "/riwayat"}>
-        <div className="who"><b>{p?.nama || "Pasien"}</b><span>{p ? tampilKode(p.kode) : ""}</span></div>
-        <LogoutButton admin={admin} />
-      </TopBar>
+      <Header href={admin ? "/admin" : "/riwayat"}><Me nama={p?.nama} kode={p ? tampilKode(p.kode) : ""} admin={admin} /></Header>
       <main className="wrap">
         <SesiDetail s={s} back={admin ? `/admin/pasien/${s.pasien_id}` : "/riwayat"} />
       </main>

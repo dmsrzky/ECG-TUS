@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import AdminBar from "@/components/AdminBar";
 import Riwayat from "@/components/Riwayat";
-import { Footer } from "@/components/ui";
+import { Footer, Icon } from "@/components/ui";
 import { bacaPesan } from "@/lib/admin";
 import { sesiLogin, tampilKode } from "@/lib/auth";
 import { pasienById, riwayat } from "@/lib/data";
@@ -23,37 +23,38 @@ export default async function AdminPasien({ params, searchParams }) {
   return (
     <>
       <AdminBar on="pasien" />
-      <main className="wrap stack">
-        <div>
-          <a href="/admin">‹ Semua pasien</a>
-          <h1 style={{ marginTop: 10 }}>{p.nama || "Tanpa nama"} <span className="badge muted">{tampilKode(p.kode)}</span></h1>
-          <p className="sub">
-            {p.usia != null ? `${p.usia} tahun · ` : ""}{p.jenis_kelamin === "L" ? "Laki-laki · " : p.jenis_kelamin === "P" ? "Perempuan · " : ""}
-            terdaftar {tanggal(p.dibuat_at, false)} · persetujuan data {p.persetujuan_at ? tanggal(p.persetujuan_at) : "tidak tercatat"}
-          </p>
-        </div>
+      <main className="wrap">
+        <a className="back" href="/admin"><Icon name="back" size={16} />Semua pasien</a>
+        <h1>{p.nama || "Tanpa nama"}</h1>
+        <p className="lead">
+          {tampilKode(p.kode)} · {p.usia != null ? `${p.usia} tahun · ` : ""}{p.jenis_kelamin === "L" ? "laki-laki · " : p.jenis_kelamin === "P" ? "perempuan · " : ""}
+          terdaftar {tanggal(p.dibuat_at, false)}
+        </p>
         {pinBaru && (
-          <div className="card">
-            <div className="alert ok">PIN baru dibuat. Berikan ke pasien sekarang; PIN tidak bisa dilihat lagi.</div>
-            <div>Kode pasien</div><div className="secret">{tampilKode(p.kode)}</div>
-            <div>PIN baru</div><div className="secret">{pinBaru}</div>
+          <div className="card" style={{ marginBottom: 18 }}>
+            <div className="note good">PIN baru sudah dibuat. Berikan ke pasien sekarang; PIN ini tidak bisa dilihat lagi.</div>
+            <div className="grid2">
+              <div><div className="muted small">Kode pasien</div><div className="secret">{tampilKode(p.kode)}</div></div>
+              <div><div className="muted small">PIN baru</div><div className="secret">{pinBaru}</div></div>
+            </div>
           </div>
         )}
-        <Riwayat sesi={sesi} />
-        <div className="grid2">
+        <Riwayat sesi={sesi} admin />
+        <div className="grid2 section">
           <form className="card" action="/api/admin/reset-pin" method="post">
-            <h2>Reset PIN</h2>
-            <p className="sub">Untuk pasien yang lupa PIN atau kehilangan struk. PIN lama langsung tidak berlaku.</p>
+            <h2>Buat PIN baru</h2>
+            <p className="muted small">Untuk pasien yang lupa PIN atau kehilangan struk. PIN lama langsung tidak berlaku.</p>
             <input type="hidden" name="id" value={p.id} />
             <button className="btn" type="submit">Buat PIN baru</button>
           </form>
           <form className="card" action="/api/admin/hapus-pasien" method="post">
             <h2>Hapus data pasien</h2>
-            <p className="sub">Menghapus pasien beserta semua pemeriksaan dan PDF-nya secara permanen (atas permintaan pasien).</p>
-            {q?.e === "konfirmasi" && <div className="alert bad">Kode konfirmasi tidak cocok.</div>}
+            <p className="muted small">Menghapus pasien beserta semua pemeriksaan dan PDF-nya secara permanen, atas permintaan pasien.
+              Persetujuan data: {p.persetujuan_at ? tanggal(p.persetujuan_at) : "tidak tercatat"}.</p>
+            {q?.e === "konfirmasi" && <div className="note bad">Kode konfirmasi tidak cocok.</div>}
             <input type="hidden" name="id" value={p.id} />
             <input name="konfirmasi" className="code" placeholder={`ketik ${tampilKode(p.kode)}`} required />
-            <button className="btn danger" style={{ marginTop: 10 }} type="submit">Hapus permanen</button>
+            <button className="btn danger" style={{ marginTop: 12 }} type="submit">Hapus permanen</button>
           </form>
         </div>
       </main>
