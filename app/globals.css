@@ -288,3 +288,9 @@ table.t tbody tr:hover td { background: var(--surface-2); }
 .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
 .check small { display: block; color: var(--muted); font-size: 13px; }
 input.code { text-transform: none; letter-spacing: .02em; }
+
+/* ---------- kertas EKG ---------- */
+.ecg-scroll { overflow-x: auto; border-radius: 12px; border: 1px solid #f1d5d9; background: #fffafa; -webkit-overflow-scrolling: touch; }
+.ecg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--font); }
+.scroll-hint { display: none; color: var(--muted); font-size: 12px; margin: 8px 0 0; text-align: right; }
+@media (max-width: 800px) { .scroll-hint { display: block; } }

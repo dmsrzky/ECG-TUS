@@ -112,7 +112,9 @@ npm run dev                      # http://localhost:3000
 | File | Isi |
 |---|---|
 | `db/schema.sql` | tabel `pasien`, `sesi`, `sesi_pdf`, `alat`, `log_akses` |
+| `db/migrasi-03-grafik.sql` | sekali, tabel grafik rekaman (`sesi_grafik`) untuk database lama |
 | `db/migrasi-02-kode-nama.sql` | sekali, untuk database yang dibuat sebelum kode `dimas01` |
+| `components/EcgPaper.js` | grafik rekaman di kertas EKG (25 mm/s, 10 mm/mV), sama dengan lembar 1 PDF |
 | `app/api/kode` | daftar kode terpakai untuk Raspi (kunci alat) |
 | `app/api/upload` | endpoint unggah dari Raspi (kunci alat, idempotent) |
 | `app/api/login`, `app/riwayat`, `app/sesi/[id]`, `app/api/pdf/[id]` | halaman pasien |

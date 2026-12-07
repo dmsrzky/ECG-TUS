@@ -63,6 +63,12 @@ create table if not exists sesi_pdf (
   isi     bytea not null
 );
 
+-- Grafik rekaman (lembar 1 PDF) untuk ditampilkan di portal.
+create table if not exists sesi_grafik (
+  sesi_id uuid primary key references sesi(id) on delete cascade,
+  data    jsonb not null
+);
+
 -- Jejak akses (siapa membuka data apa) - bagian dari perlindungan data pribadi.
 create table if not exists log_akses (
   id        bigserial primary key,
@@ -81,4 +87,5 @@ alter table pasien    enable row level security;
 alter table alat      enable row level security;
 alter table sesi      enable row level security;
 alter table sesi_pdf  enable row level security;
+alter table sesi_grafik enable row level security;
 alter table log_akses enable row level security;

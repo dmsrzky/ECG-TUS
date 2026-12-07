@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import EcgPaper from "./EcgPaper";
 import { Chip, Icon } from "./ui";
 import { angka, artiBpm, durasi, jam, status, tanggalPanjang } from "@/lib/format";
 
@@ -27,7 +28,7 @@ const biasa = (t) => {
   return out.charAt(0).toUpperCase() + out.slice(1);
 };
 
-export default function SesiDetail({ s, back }) {
+export default function SesiDetail({ s, back, grafik }) {
   const m = s.pengukuran || {};
   const st = status(s.dx_ringkas);
   const nz = m.noise_uv;
@@ -60,6 +61,22 @@ export default function SesiDetail({ s, back }) {
           <p className="fine">Penilaian otomatis dari alat riset yang belum divalidasi klinis ({s.dx_ringkas || "–"}). Bukan diagnosis; tetap perlu dikonfirmasi dokter.</p>
         </section>
       </div>
+
+      {grafik && grafik.cells?.length > 0 && (
+        <section className="card section">
+          <div className="section-head" style={{ marginBottom: 6 }}>
+            <h2>Rekaman EKG</h2>
+            <span className="muted small">25 mm/detik · 10 mm/mV</span>
+          </div>
+          <p className="muted small" style={{ margin: "0 0 14px" }}>
+            Tiap baris adalah sinyal jantung yang sama dilihat dari sudut (lead) berbeda. Baris paling bawah
+            (II) adalah strip ritme 10 detik. Satu kotak besar = 0,2 detik.
+          </p>
+          <EcgPaper g={grafik} />
+          <p className="scroll-hint">Geser ke samping untuk melihat seluruh rekaman →</p>
+          {grafik.catatan && <p className="fine">{grafik.catatan}</p>}
+        </section>
+      )}
 
       {s.ada_pdf && (
         <section className="card section" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>

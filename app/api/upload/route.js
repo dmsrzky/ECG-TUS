@@ -16,6 +16,24 @@ const num = (v, lo = -1e6, hi = 1e6) => {
 const str = (v, n = 200) => (v === null || v === undefined ? null : String(v).slice(0, n));
 const strList = (v, n = 20) => (Array.isArray(v) ? v.slice(0, n).map((s) => String(s).slice(0, 300)) : []);
 
+// Grafik rekaman dari Raspi: dibersihkan & dibatasi ukurannya. Data rusak = grafik dilewati, hasil tetap disimpan.
+function bersihGrafik(g) {
+  if (!g || typeof g !== "object" || !Array.isArray(g.cells)) return null;
+  const fs = Number(g.fs), rows = Number(g.rows);
+  if (!(fs >= 50 && fs <= 1000) || !(rows >= 1 && rows <= 8)) return null;
+  let total = 0;
+  const cells = [];
+  for (const c of g.cells.slice(0, 16)) {
+    if (!c || !Array.isArray(c.y)) return null;
+    const y = c.y.slice(0, 20 * fs).map((v) => Math.max(-32000, Math.min(32000, Math.round(Number(v) || 0))));
+    total += y.length;
+    if (total > 60000) return null;
+    cells.push({ l: String(c.l ?? "").slice(0, 8), r: Math.max(0, Math.min(rows - 1, Math.round(Number(c.r) || 0))),
+                 t: Math.max(0, Math.min(30, Number(c.t) || 0)), y });
+  }
+  return { fs, rows, judul: str(g.judul, 80) || "", catatan: str(g.catatan, 300) || "", cells };
+}
+
 function jsonErr(msg, code = 400) {
   return NextResponse.json({ ok: false, error: msg }, { status: code });
 }
@@ -100,6 +118,10 @@ export async function POST(req) {
     if (!s) {
       const [lama] = await tx`select id from sesi where uid = ${uid}`;
       return { id: lama.id, baru: false };
+    }
+    const grafik = bersihGrafik(meta.grafik);
+    if (grafik) {
+      await tx`insert into sesi_grafik (sesi_id, data) values (${s.id}, ${tx.json(grafik)})`;
     }
     if (pdfBuf) {
       await tx`insert into sesi_pdf (sesi_id, nama_file, isi) values (${s.id}, ${str(meta.nama_file, 120) || "hasil_ekg.pdf"}, ${pdfBuf})`;
