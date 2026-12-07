@@ -82,7 +82,7 @@ export default function SesiDetail({ s, back, grafik }) {
         <section className="card section" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <div style={{ flex: 1, minWidth: 220 }}>
             <h3 style={{ margin: 0 }}>Laporan lengkap (PDF)</h3>
-            <p className="muted small" style={{ margin: "4px 0 0" }}>Berisi grafik EKG 12 sadapan dan semua angka. Bawa saat konsultasi ke dokter.</p>
+            <p className="muted small" style={{ margin: "4px 0 0" }}>Berisi grafik rekaman EKG dan semua angka. Bawa saat konsultasi ke dokter.</p>
           </div>
           <div className="btns">
             <a className="btn" href={`/api/pdf/${s.id}`}><Icon name="download" size={18} />Unduh PDF</a>
